@@ -22,7 +22,7 @@
 #'  \item{abstract}{Character. Publication abstract.}
 #'  \item{doi}{Character. Publication Digital Object Identifier (DOI).}
 #'  \item{pages}{Character. Publication page range (e.g. "179-192").}
-#'  \item{isbn}{Character. ISBN for book chapters (NA for journal articles).}
+#'  \item{isbn}{Character. ISBN for books and book chapters (NA for journal articles).}
 #'  \item{source}{Character. Data source.}
 #'  \item{platform_id}{Character. Publication unique identifier in data source.}
 #' }
@@ -211,12 +211,15 @@ fetch_pmd <- function(pmd_new, state, ncbi_key_param, pmd_sleep) {
     }
 
     articles <- xml2::xml_find_all(fetch_response, "//PubmedArticle")
+    # PMIDs of this batch that were parsed (journal articles and books).
+    batch_parsed <- character(0)
 
     for (article in articles) {
 
       pmid <- xml2::xml_text(
         xml2::xml_find_first(article, ".//MedlineCitation/PMID"), trim = TRUE
       )
+      batch_parsed <- c(batch_parsed, pmid)
 
       # Extracts authors.
       author_nodes <- xml2::xml_find_all(article, ".//AuthorList/Author")
@@ -296,6 +299,33 @@ fetch_pmd <- function(pmd_new, state, ncbi_key_param, pmd_sleep) {
       num_doi_pmd <- num_doi_pmd + 1
     }
 
+    # Books and book chapters (NCBI Bookshelf) come as another element type.
+    books <- xml2::xml_find_all(fetch_response, "//PubmedBookArticle")
+
+    for (book in books) {
+      book_record <- parse_pubmed_book(book)
+      batch_parsed <- c(batch_parsed, book_record$platform_id)
+      pubmed_results[[length(pubmed_results) + 1]] <- book_record
+      num_doi_pmd <- num_doi_pmd + 1
+    }
+
+    # Safety net: a PMID that came back as neither element type (for example
+    # a record that was withdrawn, or a type not handled yet) is reported in
+    # the run log as a record that could not be parsed, and not lost silently.
+    # It keeps an empty row, as for the other platforms.
+    not_parsed <- setdiff(batch, batch_parsed)
+    for (pmid in not_parsed) {
+      message("No metadata could be parsed for PMID ", pmid)
+      state$unparsed_ids <- c(state$unparsed_ids, pmid)
+      pubmed_results[[length(pubmed_results) + 1]] <- data.frame(
+        author = NA_character_, year = NA_character_, title = NA_character_,
+        journal = NA_character_, volume = NA_character_, number = NA_character_,
+        abstract = NA_character_, doi = NA_character_, pages = NA_character_,
+        isbn = NA_character_, source = "PubMed",
+        platform_id = pmid, stringsAsFactors = FALSE
+      )
+    }
+
     message("Finished batch ", b, " of ", n_batches_pmd,
             " (", num_doi_pmd, " / ", length(pmd_new), " records retrieved)")
     Sys.sleep(pmd_sleep)
@@ -303,4 +333,71 @@ fetch_pmd <- function(pmd_new, state, ncbi_key_param, pmd_sleep) {
 
   if (length(pubmed_results) == 0) return(empty_records())
   dplyr::bind_rows(pubmed_results)
+}
+
+# Text of the first node found by an XPath expression, NA when missing or empty.
+pmd_text <- function(node, xpath) {
+  x <- xml2::xml_text(xml2::xml_find_first(node, xpath), trim = TRUE)
+  if (length(x) == 0 || is.na(x[1]) || !nzchar(x[1])) NA_character_ else x[1]
+}
+
+# Authors of a book record: surnames, or the name of the collective
+# when the author is an organisation. The authors of the chapter come first,
+# then those of the book, then the editors.
+pmd_book_authors <- function(book) {
+  xpaths <- c(
+    "./BookDocument/AuthorList[not(@Type='editors')]/Author",
+    "./BookDocument/Book/AuthorList[not(@Type='editors')]/Author",
+    "./BookDocument/AuthorList/Author",
+    "./BookDocument/Book/AuthorList/Author"
+  )
+  for (xp in xpaths) {
+    nodes <- xml2::xml_find_all(book, xp)
+    if (length(nodes) == 0) next
+    nm <- vapply(nodes, function(a) {
+      last <- pmd_text(a, "LastName")
+      if (is.na(last)) pmd_text(a, "CollectiveName") else last
+    }, character(1))
+    nm <- nm[!is.na(nm)]
+    if (length(nm) > 0) return(paste(nm, collapse = ", "))
+  }
+  NA_character_
+}
+
+# One record of a PubMed book (element PubmedBookArticle): a whole book or
+# a chapter of a book of the NCBI Bookshelf. The title is the one of the
+# chapter when there is one (the book title is then the "journal"),
+# otherwise the one of the book (the "journal" is its collection, if any).
+parse_pubmed_book <- function(book) {
+  pmid <- pmd_text(book, "./BookDocument/PMID")
+  book_title <- pmd_text(book, "./BookDocument/Book/BookTitle")
+  chapter_title <- pmd_text(book, "./BookDocument/ArticleTitle")
+
+  doi <- pmd_text(book, "./BookDocument/ArticleIdList/ArticleId[@IdType='doi']")
+  if (is.na(doi)) {
+    doi <- pmd_text(book, "./BookDocument/Book/ELocationID[@EIdType='doi']")
+  }
+  if (is.na(doi)) {
+    doi <- pmd_text(book, "./BookDocument/ELocationID[@EIdType='doi']")
+  }
+
+  data.frame(
+    author = pmd_book_authors(book),
+    year = pmd_text(book, "./BookDocument/Book/PubDate/Year"),
+    title = if (!is.na(chapter_title)) chapter_title else book_title,
+    journal = if (!is.na(chapter_title)) {
+      book_title
+    } else {
+      pmd_text(book, "./BookDocument/Book/CollectionTitle")
+    },
+    volume = NA_character_,
+    number = NA_character_,
+    abstract = pmd_text(book, "./BookDocument/Abstract/AbstractText"),
+    doi = doi,
+    pages = pmd_text(book, "./BookDocument/Pagination/MedlinePgn"),
+    isbn = pmd_text(book, "./BookDocument/Book/Isbn"),
+    source = "PubMed",
+    platform_id = pmid,
+    stringsAsFactors = FALSE
+  )
 }

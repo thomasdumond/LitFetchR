@@ -1,3 +1,10 @@
+# LitFetchR 1.1.1
+
+Bug fix release.
+
+* PubMed books and book chapters (NCBI Bookshelf records, for example reports of national academies and StatPearls chapters) are now retrieved. Before, the PubMed extractor only read journal articles: a book record was counted among the results, left out of the output, recorded as seen, and reported as `success` in the run log, so it was never returned later. Their metadata are now extracted into the same 12 columns (for a chapter, the title is the chapter's and the book title goes in `journal`. For a whole book, the collection title goes in `journal`, and the ISBN is kept). Records already marked as seen by an earlier version stay marked: to retrieve them, run `manual_fetch()` in a new project folder.
+* A PubMed record that comes back in neither form (for example a withdrawn record) is no longer lost silently. It is kept as a row with an empty title and reported in the run log as `partial` ("could not be parsed"), as for Web of Science.
+
 # LitFetchR 1.1.0
 
 Reliability and transparency release. Each retrieval is now recorded in a run log, scheduling is verified instead of assumed, and a failure on one platform no longer affects the others or the history of seen records. The exported function interface is unchanged apart from two new optional arguments: `day` in `auto_LitFetchR_setup()`, and `output_format` in `manual_fetch()`, `auto_LitFetchR_setup()` and `dedup_refs()`.

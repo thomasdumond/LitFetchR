@@ -154,25 +154,15 @@ xml_escape <- function(x) {
   gsub("'", "&apos;", x, fixed = TRUE)
 }
 
-# First moment of the schedule: today when the time is still ahead, otherwise
-# tomorrow. A start in the past could be counted as a missed run and start the
-# task right after it is created.
-win_start_boundary <- function(time, now = Sys.time()) {
-  date <- as.Date(format(now, "%Y-%m-%d"))
-  if (time <= format(now, "%H:%M")) date <- date + 1
-  paste0(format(date, "%Y-%m-%d"), "T", time, ":00")
-}
-
 # Definition of the task as read by `schtasks /Create /XML`. The command line
-# options of schtasks cannot set the power conditions or the start of a missed
-# run: by default a task does not start on battery and a missed run is not made
-# up. Dates and day names have a fixed form, so the regional settings of the
-# computer do not matter. The task runs as the current user, only while logged
-# on.
-win_task_xml <- function(script, when, time, day = NULL, run_on_battery = TRUE,
-                         run_if_missed = TRUE, rexe = NULL, now = Sys.time()) {
+# options of schtasks cannot change the power conditions, and by default a task
+# does not start on battery power. Here it runs on battery or plugged in. A
+# missed run is not made up (as with cron). Dates and day names have a fixed
+# form, so the regional settings of the computer do not matter. The task runs
+# as the current user, only while logged on.
+win_task_xml <- function(script, when, time, day = NULL, rexe = NULL,
+                         today = Sys.Date()) {
   task <- win_task_command(script, rexe)
-  bool <- function(x) if (x) "true" else "false"
   tag <- function(name, value) sprintf("<%s>%s</%s>", name, value, name)
 
   schedule <- switch(
@@ -200,14 +190,13 @@ win_task_xml <- function(script, when, time, day = NULL, run_on_battery = TRUE,
     "</Principal>",
     "</Principals>",
     "<Settings>",
-    tag("DisallowStartIfOnBatteries", bool(!run_on_battery)),
-    tag("StopIfGoingOnBatteries", bool(!run_on_battery)),
+    tag("DisallowStartIfOnBatteries", "false"),
+    tag("StopIfGoingOnBatteries", "false"),
     tag("MultipleInstancesPolicy", "IgnoreNew"),
-    tag("StartWhenAvailable", bool(run_if_missed)),
     "</Settings>",
     "<Triggers>",
     "<CalendarTrigger>",
-    tag("StartBoundary", win_start_boundary(time, now)),
+    tag("StartBoundary", paste0(format(today, "%Y-%m-%d"), "T", time, ":00")),
     schedule,
     "</CalendarTrigger>",
     "</Triggers>",
@@ -231,12 +220,10 @@ write_utf16 <- function(lines, path) {
 
 # Creates the task from its XML definition, written to a temporary file that
 # is deleted afterwards.
-win_task_create <- function(task_id, script, when, time, day = NULL,
-                            run_on_battery = TRUE, run_if_missed = TRUE) {
+win_task_create <- function(task_id, script, when, time, day = NULL) {
   xml_file <- tempfile("litfetchr_task_", fileext = ".xml")
   on.exit(unlink(xml_file))
-  write_utf16(win_task_xml(script, when, time, day, run_on_battery,
-                           run_if_missed), xml_file)
+  write_utf16(win_task_xml(script, when, time, day), xml_file)
   sched_run("schtasks", c("/Create",
                           "/TN", shQuote(task_id, type = "cmd"),
                           "/XML", shQuote(xml_file, type = "cmd")))
@@ -315,30 +302,27 @@ parse_task_xml <- function(lines) {
     xml2::xml_text(xml2::xml_find_first(doc, ".//Settings/Enabled")),
     xml2::xml_text(xml2::xml_find_first(trig, "./Enabled"))
   )
-  # A setting left out of the definition has its Windows default.
-  setting <- function(name, default) {
+  # A power setting left out of the definition has its Windows default (true).
+  restricted <- function(name) {
     value <- xml2::xml_text(
       xml2::xml_find_first(doc, paste0(".//Settings/", name))
     )
-    if (is.na(value)) default else tolower(trimws(value)) == "true"
+    is.na(value) || tolower(trimws(value)) == "true"
   }
-  no_battery_start <- setting("DisallowStartIfOnBatteries", TRUE)
-  battery_stop <- setting("StopIfGoingOnBatteries", TRUE)
   list(
     type = type,
     days = days,
     start_date = if (is.na(start)) NA_character_ else substr(start, 1, 10),
     start_time = if (is.na(start)) NA_character_ else substr(start, 12, 16),
     enabled = !any(tolower(enabled_txt) == "false", na.rm = TRUE),
-    run_on_battery = !no_battery_start && !battery_stop,
-    run_if_missed = setting("StartWhenAvailable", FALSE)
+    run_on_battery = !restricted("DisallowStartIfOnBatteries") &&
+      !restricted("StopIfGoingOnBatteries")
   )
 }
 
 # Compares what is registered with what was requested.
 # Returns a character vector of differences (empty when all matches).
-compare_win_task <- function(info, when, day, time, run_on_battery = TRUE,
-                             run_if_missed = TRUE) {
+compare_win_task <- function(info, when, day, time) {
   diffs <- character()
   if (is.null(info$type) || is.na(info$type)) {
     return("the recurrence could not be read from the registered task")
@@ -365,46 +349,17 @@ compare_win_task <- function(info, when, day, time, run_on_battery = TRUE,
                               info$start_time, time))
   }
   if (isFALSE(info$enabled)) diffs <- c(diffs, "the task is disabled")
-  if (!identical(info$run_on_battery, run_on_battery)) {
-    diffs <- c(diffs, if (run_on_battery) {
-      "the task would not run on battery power"
-    } else {
-      "the task would run on battery power"
-    })
-  }
-  if (!identical(info$run_if_missed, run_if_missed)) {
-    diffs <- c(diffs, if (run_if_missed) {
-      "a missed run would not be started later"
-    } else {
-      "a missed run would be started later"
-    })
+  if (isFALSE(info$run_on_battery)) {
+    diffs <- c(diffs, "the task would not run on battery power")
   }
   diffs
 }
 
-# Stops unless the argument is a single TRUE or FALSE.
-check_flag <- function(x, name) {
-  if (!isTRUE(x) && !isFALSE(x)) {
-    stop("`", name, "` must be TRUE or FALSE.", call. = FALSE)
-  }
-  invisible(x)
-}
-
-# Lines telling how a Windows task behaves on battery and after a missed run.
-describe_power_settings <- function(run_on_battery, run_if_missed) {
-  c(
-    paste0("  On battery: ", if (run_on_battery) {
-      "yes, the task also runs when the computer is not plugged in"
-    } else {
-      "no, the task runs only when the computer is plugged in"
-    }),
-    paste0("  Missed run: ", if (run_if_missed) {
-      "started as soon as possible once the computer is available again"
-    } else {
-      "skipped, the next scheduled run retrieves the records"
-    })
-  )
-}
+# Shown after a task is created, on every operating system.
+missed_run_note <- paste0(
+  "  Missed run: not made up (computer off or asleep). The next run ",
+  "retrieves the references, or use manual_fetch()."
+)
 
 # MAC / LINUX (cronR)
 ######################

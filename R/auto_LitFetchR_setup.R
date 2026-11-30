@@ -16,16 +16,13 @@
 #' warning is given instead of the success message. Check the summary: it is
 #' the only evidence that automatic retrieval will run.
 #'
-#' The scheduled task runs only while the computer is on and you are logged in.
-#' On Windows, the task also runs on battery power, and a run that was missed
-#' (for example because the computer was off or asleep) is started as soon as
-#' possible once the computer is available again. Windows may wait a few
-#' minutes before starting it. Both behaviours can be turned off with
-#' `run_on_battery` and `run_if_missed`. On macOS and Linux (cron) a missed run
-#' is not started later. No reference is lost by a missed run, because new
-#' references are found by their identifier and not by date.
-#' Tasks created with version 1.1.0 or earlier keep their settings: remove them
-#' with [remove_scheduled_task()] and create them again to change this.
+#' The scheduled task runs only while the computer is on and you are logged in,
+#' on battery power or plugged in. A run missed because the computer was off or
+#' asleep is not made up. No reference is lost, because new references are found
+#' by their identifier and not by date: the next scheduled run retrieves them,
+#' or run [manual_fetch()] to get them straight away. Windows tasks created with
+#' version 1.1.0 or earlier do not run on battery power: remove them with
+#' [remove_scheduled_task()] and create them again to change this.
 #'
 #' Each run is recorded in `run_log.csv` (see [manual_fetch()]) with the name
 #' of the task in the column `run_mode`. When a run fails, or finishes with
@@ -57,12 +54,6 @@
 #'  `"csv"` (default) or `"ris"` (see [manual_fetch()]). The choice is fixed in
 #'  the script of the task. To change it, remove the task with
 #'  [remove_scheduled_task()] and create it again.
-#' @param run_on_battery Windows only. If \code{TRUE} (default), the task
-#'  starts and keeps running when the computer is on battery power. If
-#'  \code{FALSE}, it runs only when the computer is plugged in.
-#' @param run_if_missed Windows only. If \code{TRUE} (default), a run that
-#'  could not start at the scheduled time is started as soon as possible. If
-#'  \code{FALSE}, it is skipped until the next scheduled time.
 #'
 #' @return \code{NULL} (invisibly). Called for its side effects:
 #'  writes an R script and schedules a task (Windows Task Scheduler or cron)
@@ -100,13 +91,9 @@ auto_LitFetchR_setup <- function(task_id = "task_id",
                                  open_file = FALSE,
                                  dry_run = FALSE,
                                  day = NULL,
-                                 output_format = c("csv", "ris"),
-                                 run_on_battery = TRUE,
-                                 run_if_missed = TRUE
+                                 output_format = c("csv", "ris")
                                  ) {
   output_format <- check_output_format(output_format)
-  check_flag(run_on_battery, "run_on_battery")
-  check_flag(run_if_missed, "run_if_missed")
   # Checks the schedule first, before anything is created
   sched <- check_schedule_args(when, time, day)
   when <- sched$when
@@ -118,10 +105,6 @@ auto_LitFetchR_setup <- function(task_id = "task_id",
             the message "Task scheduled!" will appear when the function will
             run successfully.')
     message("The task would run ", describe_schedule(when, day, time), ".")
-    if (is_windows()) {
-      message(paste(describe_power_settings(run_on_battery, run_if_missed),
-                    collapse = "\n"))
-    }
     return(invisible(NULL))
   }
 
@@ -278,8 +261,7 @@ auto_LitFetchR_setup <- function(task_id = "task_id",
   # the task is read back.
   if (is_win) {
     # Windows: Task Scheduler through `schtasks`
-    created <- win_task_create(task_id, script_path_scheduler, when, time, day,
-                               run_on_battery, run_if_missed)
+    created <- win_task_create(task_id, script_path_scheduler, when, time, day)
     if (created$status != 0L) {
       stop("Windows Task Scheduler could not create the task '", task_id,
            "'. No task was scheduled.\n", format_sched_failure(created),
@@ -296,8 +278,7 @@ auto_LitFetchR_setup <- function(task_id = "task_id",
     }
 
     info <- found$info
-    diffs <- compare_win_task(info, when, day, time, run_on_battery,
-                              run_if_missed)
+    diffs <- compare_win_task(info, when, day, time)
     next_run <- if (is.null(info$next_run) || is.na(info$next_run) ||
                     !nzchar(info$next_run)) "not available" else info$next_run
     summary_lines <- c(
@@ -307,9 +288,7 @@ auto_LitFetchR_setup <- function(task_id = "task_id",
         sprintf("  Start date: %s", info$start_date),
       sprintf("  Next run:   %s", next_run),
       sprintf("  Status:     %s", if (is.na(info$status)) "unknown" else info$status),
-      # What is registered, which can differ from what was requested
-      if (!is.null(info$run_on_battery))
-        describe_power_settings(info$run_on_battery, info$run_if_missed)
+      missed_run_note
     )
     if (length(diffs) || next_run %in% c("not available", "N/A")) {
       warning("The task '", task_id, "' exists but is NOT confirmed as ",
@@ -323,10 +302,6 @@ auto_LitFetchR_setup <- function(task_id = "task_id",
     message("Task scheduled!\n", paste(summary_lines, collapse = "\n"))
   } else {
     # macOS/Linux: cronR
-    if (!missing(run_on_battery) || !missing(run_if_missed)) {
-      message("`run_on_battery` and `run_if_missed` apply to Windows only ",
-              "and are ignored here.")
-    }
     err <- cron_create(task_id, script_path, when, time, day)
     if (!is.null(err)) {
       stop("cronR could not create the job '", task_id,
@@ -344,7 +319,8 @@ auto_LitFetchR_setup <- function(task_id = "task_id",
             sprintf("  Task name:  %s\n", task_id),
             sprintf("  Recurrence: %s\n", describe_schedule(when, day, time)),
             if (!is.na(entry$schedule_line))
-              sprintf("  Cron entry: %s", entry$schedule_line))
+              sprintf("  Cron entry: %s\n", entry$schedule_line),
+            missed_run_note)
   }
   invisible(NULL)
 }

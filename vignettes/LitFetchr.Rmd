@@ -197,15 +197,12 @@ library(LitFetchR)
                      # dedup = FALSE,
                      # open_file = TRUE)
 #To get a RIS file instead of a CSV file (for example for Covidence), add `output_format = "ris"`.
-#On Windows, the task also runs on battery and starts a missed run later.
-#Change this with `run_on_battery = FALSE` or `run_if_missed = FALSE`.
 #Task scheduled!
 #  Task name:  fish_vibrio
 #  Recurrence: weekly on Monday at 14:00
 #  Next run:   (date and time of the next run)
 #  Status:     Ready
-#  On battery: yes, the task also runs when the computer is not plugged in
-#  Missed run: started as soon as possible once the computer is available again
+#  Missed run: not made up (computer off or asleep). The next run retrieves the references, or use manual_fetch().
 ```
 
 `Task scheduled!` is only shown after the scheduler accepted the task and the task was read back from it. **Check the summary that follows**: it is your proof that the retrieval will run. If the scheduler refuses the task, the function stops and shows the message of the scheduler. If the task cannot be confirmed, a warning is shown instead. A task with the same name is never overwritten, remove it first with `remove_scheduled_task()`.
@@ -238,9 +235,9 @@ Each time the task runs, the following files are created or updated:
 
 ## Good to know about scheduled retrieval
 
-* The task only runs while the computer is on and you are logged in. A run missed for this reason loses nothing: new references are found by their identifier and not by date, so the next run retrieves them.
-* On Windows, the task runs on battery power too (`run_on_battery = TRUE`), and a missed run is started as soon as possible once the computer is available again (`run_if_missed = TRUE`), possibly after a few minutes. Set either argument to `FALSE` if you prefer the opposite. On macOS and Linux (cron), a missed run waits for the next scheduled time.
-* A task created with version 1.1.0 or earlier keeps its settings, so on a laptop it does not start on battery power. Remove it with `remove_scheduled_task()` and create it again.
+* The task only runs while the computer is on and you are logged in, on battery power or plugged in. A run missed because the computer was off or asleep is not made up, but nothing is lost: new references are found by their identifier and not by date, so the next run retrieves them. To get them straight away, run `manual_fetch()`.
+* On Windows, if you would rather have a missed run start later by itself, tick "Run task as soon as possible after a scheduled start is missed" in the properties of the task (Settings tab). This setting has not been tested with `LitFetchR`.
+* A Windows task created with version 1.1.0 or earlier does not run on battery power. Remove it with `remove_scheduled_task()` and create it again.
 * If one platform fails (for example an expired API key), the other platforms continue. The failed platform is marked `error` in "run_log.csv" and its references are retrieved at the next run.
 * If you stop receiving files, open "run_log.csv" first. Rows with `error` or `partial` give the reason. A task that was disabled later is not detected by `LitFetchR`, check it in your task scheduler.
 * Avoid running `manual_fetch()` in the same directory at the time a scheduled run is due.

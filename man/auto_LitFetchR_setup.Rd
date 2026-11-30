@@ -16,7 +16,9 @@ auto_LitFetchR_setup(
   open_file = FALSE,
   dry_run = FALSE,
   day = NULL,
-  output_format = c("csv", "ris")
+  output_format = c("csv", "ris"),
+  run_on_battery = TRUE,
+  run_if_missed = TRUE
 )
 }
 \arguments{
@@ -56,6 +58,14 @@ the month (MONTHLY) of today's date is used. Ignored for DAILY.}
 \code{"csv"} (default) or \code{"ris"} (see \code{\link[=manual_fetch]{manual_fetch()}}). The choice is fixed in
 the script of the task. To change it, remove the task with
 \code{\link[=remove_scheduled_task]{remove_scheduled_task()}} and create it again.}
+
+\item{run_on_battery}{Windows only. If \code{TRUE} (default), the task
+starts and keeps running when the computer is on battery power. If
+\code{FALSE}, it runs only when the computer is plugged in.}
+
+\item{run_if_missed}{Windows only. If \code{TRUE} (default), a run that
+could not start at the scheduled time is started as soon as possible. If
+\code{FALSE}, it is skipped until the next scheduled time.}
 }
 \value{
 \code{NULL} (invisibly). Called for its side effects:
@@ -83,6 +93,16 @@ warning is given instead of the success message. Check the summary: it is
 the only evidence that automatic retrieval will run.
 
 The scheduled task runs only while the computer is on and you are logged in.
+On Windows, the task also runs on battery power, and a run that was missed
+(for example because the computer was off or asleep) is started as soon as
+possible once the computer is available again. Windows may wait a few
+minutes before starting it. Both behaviours can be turned off with
+\code{run_on_battery} and \code{run_if_missed}. On macOS and Linux (cron) a missed run
+is not started later. No reference is lost by a missed run, because new
+references are found by their identifier and not by date.
+Tasks created with version 1.1.0 or earlier keep their settings: remove them
+with \code{\link[=remove_scheduled_task]{remove_scheduled_task()}} and create them again to change this.
+
 Each run is recorded in \code{run_log.csv} (see \code{\link[=manual_fetch]{manual_fetch()}}) with the name
 of the task in the column \code{run_mode}. When a run fails, or finishes with
 problems on one platform, it ends with a non-zero exit status, which the

@@ -363,8 +363,8 @@ win_window_notice <- function(task_id) {
   notice <- paste0(
     "LitFetchR is retrieving references for the task \"", task_id, "\".\n",
     "Please do not close this window: closing it stops the run.\n",
-    "You can minimise it and keep working. It closes by itself when the run ",
-    "ends.\n"
+    "You can ignore or minimise it and keep working. It closes by itself when ",
+    "the run ends.\n"
   )
   c(
     "# Tells what this window is (the output of the run goes to the log file).",

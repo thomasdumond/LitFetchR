@@ -24,6 +24,11 @@
 #' version 1.1.0 or earlier do not run on battery power: remove them with
 #' [remove_scheduled_task()] and create them again to change this.
 #'
+#' On Windows, a window opens while the task runs and says what it is. It can
+#' be ignored or minimised and closes by itself at the end. Closing it stops
+#' the run: no reference is lost, but the stopped run may be missing from
+#' `run_log.csv`.
+#'
 #' Each run is recorded in `run_log.csv` (see [manual_fetch()]) with the name
 #' of the task in the column `run_mode`. When a run fails, or finishes with
 #' problems on one platform, it ends with a non-zero exit status, which the

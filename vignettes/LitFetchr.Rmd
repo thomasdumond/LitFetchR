@@ -225,7 +225,7 @@ Each time the task runs, the following files are created or updated:
 
 * citationsCSV_YYYY_MM_HHMMSS.CSV (or citationsRIS_YYYY_MM_HHMMSS.ris)
 
-    *This file contains the list of references retrieved from the search conducted at the date referenced in the name of the file. It is a CSV file, ready to be imported into the screening tool of your choice or in your reference manager. If the deduplication option was selected (dedup = TRUE), this file contains the unique dedupicated references. This file automatically opens after the reference retrieval ends if the corresponding option is selected (open_file = TRUE). When no reference is new, no file is written. The default format is CSV. Use `output_format = "ris"` in `manual_fetch()` or `auto_LitFetchR_setup()` for a RIS file, which tools such as Covidence require (the format of a task is fixed when it is created: remove the task and create it again to change it).*
+    *This file contains the list of references retrieved from the search conducted at the date referenced in the name of the file. It is a CSV file, ready to be imported into the screening tool of your choice or in your reference manager. If the deduplication option was selected (dedup = TRUE), this file contains the unique deduplicated references. This file automatically opens after the reference retrieval ends if the corresponding option is selected (open_file = TRUE). When no reference is new, no file is written. The default format is CSV. Use `output_format = "ris"` in `manual_fetch()` or `auto_LitFetchR_setup()` for a RIS file, which tools such as Covidence require (the format of a task is fixed when it is created: remove the task and create it again to change it).*
 
 * history_dedup_YYYY_MM_HHMMSS.xlsx (if dedup = TRUE)
 

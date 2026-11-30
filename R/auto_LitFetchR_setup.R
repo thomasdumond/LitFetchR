@@ -216,6 +216,7 @@ auto_LitFetchR_setup <- function(task_id = "task_id",
   lines <- c(
     lines,
     "# Script written by LitFetchR::auto_LitFetchR_setup(), do not edit.",
+    if (is_win) win_window_notice(task_id),
     sprintf("Sys.setenv(LITFETCHR_TASK_ID = %s)",
             encodeString(task_id, quote = "\"")),
     "run_ok <- TRUE",

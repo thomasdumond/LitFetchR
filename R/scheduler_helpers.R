@@ -355,6 +355,24 @@ compare_win_task <- function(info, when, day, time) {
   diffs
 }
 
+# Lines of the generated script (Windows) that tell what the window of the
+# running task is. All the output of the script goes to the log file, so the
+# window would stay empty and could be closed by mistake, which stops the run.
+# "CON" is the window itself, so the notice does not go to the log.
+win_window_notice <- function(task_id) {
+  notice <- paste0(
+    "LitFetchR is retrieving references for the task \"", task_id, "\".\n",
+    "Please keep this window open. It closes by itself when the run ends.\n"
+  )
+  c(
+    "# Tells what this window is (the output of the run goes to the log file).",
+    sprintf("try(suppressWarnings(cat(%s, file = \"CON\")), silent = TRUE)",
+            encodeString(notice, quote = "\"")),
+    paste0("try(invisible(system2(\"cmd\", c(\"/c\", \"title\", ",
+           "\"LitFetchR - please keep open\"))), silent = TRUE)")
+  )
+}
+
 # Shown after a task is created, on every operating system.
 missed_run_note <- paste0(
   "  Missed run: not made up (computer off or asleep). The next run ",

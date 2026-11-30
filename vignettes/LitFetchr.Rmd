@@ -238,6 +238,7 @@ Each time the task runs, the following files are created or updated:
 * The task only runs while the computer is on and you are logged in, on battery power or plugged in. A run missed because the computer was off or asleep is not made up, but nothing is lost: new references are found by their identifier and not by date, so the next run retrieves them. To get them straight away, run `manual_fetch()`.
 * On Windows, if you would rather have a missed run start later by itself, tick "Run task as soon as possible after a scheduled start is missed" in the properties of the task (Settings tab). This setting has not been tested with `LitFetchR`.
 * A Windows task created with version 1.1.0 or earlier does not run on battery power. Remove it with `remove_scheduled_task()` and create it again.
+* On Windows, a window opens while the task runs. It says that LitFetchR is retrieving references and closes by itself at the end. Leave it open: closing it stops the run. No reference is lost, the next run retrieves them, but the stopped run may be missing from "run_log.csv".
 * If one platform fails (for example an expired API key), the other platforms continue. The failed platform is marked `error` in "run_log.csv" and its references are retrieved at the next run.
 * If you stop receiving files, open "run_log.csv" first. Rows with `error` or `partial` give the reason. A task that was disabled later is not detected by `LitFetchR`, check it in your task scheduler.
 * Avoid running `manual_fetch()` in the same directory at the time a scheduled run is due.

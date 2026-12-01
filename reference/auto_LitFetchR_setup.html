@@ -17,7 +17,7 @@ and PubMed)."><meta property="og:image" content="https://thomasdumond.github.io/
 
     <a class="navbar-brand me-2" href="../index.html">LitFetchR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -159,8 +159,18 @@ is then printed. If the scheduler returns an error, the function stops and
 shows the scheduler's own message. If the task cannot be confirmed, a
 warning is given instead of the success message. Check the summary: it is
 the only evidence that automatic retrieval will run.</p>
-<p>The scheduled task runs only while the computer is on and you are logged in.
-Each run is recorded in <code>run_log.csv</code> (see <code><a href="manual_fetch.html">manual_fetch()</a></code>) with the name
+<p>The scheduled task runs only while the computer is on and you are logged in,
+on battery power or plugged in. A run missed because the computer was off or
+asleep is not made up. No reference is lost, because new references are found
+by their identifier and not by date: the next scheduled run retrieves them,
+or run <code><a href="manual_fetch.html">manual_fetch()</a></code> to get them straight away. Windows tasks created with
+version 1.1.0 or earlier do not run on battery power: remove them with
+<code><a href="remove_scheduled_task.html">remove_scheduled_task()</a></code> and create them again to change this.</p>
+<p>On Windows, a window opens while the task runs and says what it is. It can
+be ignored or minimised and closes by itself at the end. Closing it stops
+the run: no reference is lost, but the stopped run may be missing from
+<code>run_log.csv</code>.</p>
+<p>Each run is recorded in <code>run_log.csv</code> (see <code><a href="manual_fetch.html">manual_fetch()</a></code>) with the name
 of the task in the column <code>run_mode</code>. When a run fails, or finishes with
 problems on one platform, it ends with a non-zero exit status, which the
 Windows Task Scheduler shows as the Last Run Result of the task.</p>

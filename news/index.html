@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">LitFetchR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,6 +38,14 @@
       <small>Source: <a href="https://github.com/thomasdumond/LitFetchR/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.1.1" id="litfetchr-111">LitFetchR 1.1.1<a class="anchor" aria-label="anchor" href="#litfetchr-111"></a></h2>
+<p>Bug fix release.</p>
+<ul><li>On Windows, the window that opens while a scheduled task runs now says that LitFetchR is retrieving references, that it can be ignored or minimised, and that closing it stops the run (it was empty before). Only the scripts of new tasks have this message.</li>
+<li>On Windows, scheduled tasks now run on battery power as well as plugged in. Before, a task did not start on a laptop running on battery. Existing tasks are not changed: remove them with <code><a href="../reference/remove_scheduled_task.html">remove_scheduled_task()</a></code> and create them again. On every system, a run missed because the computer was off or asleep is not made up: the next run, or <code><a href="../reference/manual_fetch.html">manual_fetch()</a></code>, retrieves the references. The confirmation message now says so.</li>
+<li>PubMed books and book chapters (NCBI Bookshelf records, for example reports of national academies and StatPearls chapters) are now retrieved. Before, the PubMed extractor only read journal articles: a book record was counted among the results, left out of the output, recorded as seen, and reported as <code>success</code> in the run log, so it was never returned later. Their metadata are now extracted into the same 12 columns, with the ISBN. For a chapter, <code>title</code> is the title of the chapter and <code>journal</code> the title of the book. For a whole book, <code>title</code> is the title of the book and <code>journal</code> the title of its collection, if it has one. Records already marked as seen by an earlier version stay marked: to retrieve them, run <code><a href="../reference/manual_fetch.html">manual_fetch()</a></code> in a new project folder.</li>
+<li>A PubMed record that comes back in neither form (for example a withdrawn record) is no longer lost silently. It is kept as a row with an empty title and reported in the run log as <code>partial</code> (“could not be parsed”), as for Web of Science.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.1.0" id="litfetchr-110">LitFetchR 1.1.0<a class="anchor" aria-label="anchor" href="#litfetchr-110"></a></h2><p class="text-muted">CRAN release: 2026-11-12</p>
 <p>Reliability and transparency release. Each retrieval is now recorded in a run log, scheduling is verified instead of assumed, and a failure on one platform no longer affects the others or the history of seen records. The exported function interface is unchanged apart from two new optional arguments: <code>day</code> in <code><a href="../reference/auto_LitFetchR_setup.html">auto_LitFetchR_setup()</a></code>, and <code>output_format</code> in <code><a href="../reference/manual_fetch.html">manual_fetch()</a></code>, <code><a href="../reference/auto_LitFetchR_setup.html">auto_LitFetchR_setup()</a></code> and <code><a href="../reference/dedup_refs.html">dedup_refs()</a></code>.</p>

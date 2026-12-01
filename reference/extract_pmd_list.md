@@ -81,7 +81,7 @@ A data.frame with one row per retrieved PubMed record and columns:
 
 - isbn:
 
-  Character. ISBN for book chapters (NA for journal articles).
+  Character. ISBN for books and book chapters (NA for journal articles).
 
 - source:
 

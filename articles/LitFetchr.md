@@ -255,6 +255,7 @@ library(LitFetchR)
 #  Recurrence: weekly on Monday at 14:00
 #  Next run:   (date and time of the next run)
 #  Status:     Ready
+#  Missed run: not made up (computer off or asleep). The next run retrieves the references, or use manual_fetch().
 ```
 
 `Task scheduled!` is only shown after the scheduler accepted the task
@@ -313,7 +314,7 @@ Each time the task runs, the following files are created or updated:
   conducted at the date referenced in the name of the file. It is a CSV
   file, ready to be imported into the screening tool of your choice or
   in your reference manager. If the deduplication option was selected
-  (dedup = TRUE), this file contains the unique dedupicated references.
+  (dedup = TRUE), this file contains the unique deduplicated references.
   This file automatically opens after the reference retrieval ends if
   the corresponding option is selected (open_file = TRUE). When no
   reference is new, no file is written. The default format is CSV. Use
@@ -335,9 +336,25 @@ work!**
 
 ## Good to know about scheduled retrieval
 
-- The task only runs while the computer is on and you are logged in. A
-  run missed for this reason loses nothing: new references are found by
-  their identifier and not by date, so the next run retrieves them.
+- The task only runs while the computer is on and you are logged in, on
+  battery power or plugged in. A run missed because the computer was off
+  or asleep is not made up, but nothing is lost: new references are
+  found by their identifier and not by date, so the next run retrieves
+  them. To get them straight away, run
+  [`manual_fetch()`](https://thomasdumond.github.io/LitFetchR/reference/manual_fetch.md).
+- On Windows, if you would rather have a missed run start later by
+  itself, tick “Run task as soon as possible after a scheduled start is
+  missed” in the properties of the task (Settings tab). This setting has
+  not been tested with `LitFetchR`.
+- A Windows task created with version 1.1.0 or earlier does not run on
+  battery power. Remove it with
+  [`remove_scheduled_task()`](https://thomasdumond.github.io/LitFetchR/reference/remove_scheduled_task.md)
+  and create it again.
+- On Windows, a window opens while the task runs. It says that LitFetchR
+  is retrieving references and closes by itself at the end. You can
+  ignore or minimise it and keep working, but do not close it: closing
+  it stops the run. No reference is lost, the next run retrieves them,
+  but the stopped run may be missing from “run_log.csv”.
 - If one platform fails (for example an expired API key), the other
   platforms continue. The failed platform is marked `error` in
   “run_log.csv” and its references are retrieved at the next run.

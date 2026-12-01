@@ -1,5 +1,39 @@
 # Changelog
 
+## LitFetchR 1.1.1
+
+Bug fix release.
+
+- On Windows, the window that opens while a scheduled task runs now says
+  that LitFetchR is retrieving references, that it can be ignored or
+  minimised, and that closing it stops the run (it was empty before).
+  Only the scripts of new tasks have this message.
+- On Windows, scheduled tasks now run on battery power as well as
+  plugged in. Before, a task did not start on a laptop running on
+  battery. Existing tasks are not changed: remove them with
+  [`remove_scheduled_task()`](https://thomasdumond.github.io/LitFetchR/reference/remove_scheduled_task.md)
+  and create them again. On every system, a run missed because the
+  computer was off or asleep is not made up: the next run, or
+  [`manual_fetch()`](https://thomasdumond.github.io/LitFetchR/reference/manual_fetch.md),
+  retrieves the references. The confirmation message now says so.
+- PubMed books and book chapters (NCBI Bookshelf records, for example
+  reports of national academies and StatPearls chapters) are now
+  retrieved. Before, the PubMed extractor only read journal articles: a
+  book record was counted among the results, left out of the output,
+  recorded as seen, and reported as `success` in the run log, so it was
+  never returned later. Their metadata are now extracted into the same
+  12 columns, with the ISBN. For a chapter, `title` is the title of the
+  chapter and `journal` the title of the book. For a whole book, `title`
+  is the title of the book and `journal` the title of its collection, if
+  it has one. Records already marked as seen by an earlier version stay
+  marked: to retrieve them, run
+  [`manual_fetch()`](https://thomasdumond.github.io/LitFetchR/reference/manual_fetch.md)
+  in a new project folder.
+- A PubMed record that comes back in neither form (for example a
+  withdrawn record) is no longer lost silently. It is kept as a row with
+  an empty title and reported in the run log as `partial` (“could not be
+  parsed”), as for Web of Science.
+
 ## LitFetchR 1.1.0
 
 CRAN release: 2026-11-12

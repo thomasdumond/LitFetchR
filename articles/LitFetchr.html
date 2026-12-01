@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">LitFetchR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -303,7 +303,8 @@ must be installed.</p>
 <span><span class="co">#  Task name:  fish_vibrio</span></span>
 <span><span class="co">#  Recurrence: weekly on Monday at 14:00</span></span>
 <span><span class="co">#  Next run:   (date and time of the next run)</span></span>
-<span><span class="co">#  Status:     Ready</span></span></code></pre></div>
+<span><span class="co">#  Status:     Ready</span></span>
+<span><span class="co">#  Missed run: not made up (computer off or asleep). The next run retrieves the references, or use manual_fetch().</span></span></code></pre></div>
 <p><code>Task scheduled!</code> is only shown after the scheduler
 accepted the task and the task was read back from it. <strong>Check the
 summary that follows</strong>: it is your proof that the retrieval will
@@ -360,7 +361,7 @@ citationsRIS_YYYY_MM_HHMMSS.ris)</p>
 search conducted at the date referenced in the name of the file. It is a
 CSV file, ready to be imported into the screening tool of your choice or
 in your reference manager. If the deduplication option was selected
-(dedup = TRUE), this file contains the unique dedupicated references.
+(dedup = TRUE), this file contains the unique deduplicated references.
 This file automatically opens after the reference retrieval ends if the
 corresponding option is selected (open_file = TRUE). When no reference
 is new, no file is written. The default format is CSV. Use
@@ -382,9 +383,23 @@ to work!</strong></p>
 <h2 id="good-to-know-about-scheduled-retrieval">Good to know about scheduled retrieval<a class="anchor" aria-label="anchor" href="#good-to-know-about-scheduled-retrieval"></a>
 </h2>
 <ul>
-<li>The task only runs while the computer is on and you are logged in. A
-run missed for this reason loses nothing: new references are found by
-their identifier and not by date, so the next run retrieves them.</li>
+<li>The task only runs while the computer is on and you are logged in,
+on battery power or plugged in. A run missed because the computer was
+off or asleep is not made up, but nothing is lost: new references are
+found by their identifier and not by date, so the next run retrieves
+them. To get them straight away, run <code><a href="../reference/manual_fetch.html">manual_fetch()</a></code>.</li>
+<li>On Windows, if you would rather have a missed run start later by
+itself, tick “Run task as soon as possible after a scheduled start is
+missed” in the properties of the task (Settings tab). This setting has
+not been tested with <code>LitFetchR</code>.</li>
+<li>A Windows task created with version 1.1.0 or earlier does not run on
+battery power. Remove it with <code><a href="../reference/remove_scheduled_task.html">remove_scheduled_task()</a></code> and
+create it again.</li>
+<li>On Windows, a window opens while the task runs. It says that
+LitFetchR is retrieving references and closes by itself at the end. You
+can ignore or minimise it and keep working, but do not close it: closing
+it stops the run. No reference is lost, the next run retrieves them, but
+the stopped run may be missing from “run_log.csv”.</li>
 <li>If one platform fails (for example an expired API key), the other
 platforms continue. The failed platform is marked <code>error</code> in
 “run_log.csv” and its references are retrieved at the next run.</li>
